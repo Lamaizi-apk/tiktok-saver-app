@@ -7,6 +7,7 @@ const app = {
         this.loadSettings();
         this.loadHistory();
         this.bindEvents();
+        document.getElementById('tiktok-url').placeholder = 'الصق رابط فيديو TikTok / Facebook / Instagram / YouTube';
     },
 
     showTab: function(tabId, btn) {
@@ -18,20 +19,25 @@ const app = {
 
     bindEvents: function() {
         document.getElementById('extract-btn').addEventListener('click', () => this.extractVideo());
-        document.getElementById('paste-btn').addEventListener('click', () => {
-            navigator.clipboard.readText().then(text => {
-                document.getElementById('tiktok-url').value = text;
-            });
+        document.getElementById('paste-btn').addEventListener('click', async () => {
+            const text = await navigator.clipboard.readText();
+            document.getElementById('tiktok-url').value = text;
         });
-        document.getElementById('lang-toggle').addEventListener('click', () => this.toggleLang());
         document.getElementById('clear-history').addEventListener('click', () => this.clearHistory());
-        document.getElementById('export-btn').addEventListener('click', () => this.exportHistory());
-        document.getElementById('import-btn').addEventListener('click', () => document.getElementById('import-file').click());
-        document.getElementById('import-file').addEventListener('change', (e) => this.importHistory(e));
+        // ... (other events)
+    },
+
+    detectPlatform: function(url) {
+        if (url.includes('tiktok.com') || url.includes('vm.tiktok.com')) return 'TikTok';
+        if (url.includes('facebook.com') || url.includes('fb.watch')) return 'Facebook';
+        if (url.includes('instagram.com')) return 'Instagram';
+        if (url.includes('youtube.com') || url.includes('youtu.be')) return 'YouTube';
+        return 'Unknown';
     },
 
     extractVideo: async function() {
         const url = document.getElementById('tiktok-url').value;
+        const platform = this.detectPlatform(url);
         const loading = document.getElementById('loading');
         const result = document.getElementById('result');
 
@@ -39,32 +45,31 @@ const app = {
         result.innerHTML = '';
 
         try {
-            const apiUrl = this.proxyUrl || 'https://www.tikwm.com/api/?url=';
-            const response = await fetch(`${apiUrl}${encodeURIComponent(url)}`);
-            const data = await response.json();
+            let data;
+            if (platform === 'TikTok') {
+                const res = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}`);
+                const json = await res.json();
+                if (json.code !== 0) throw new Error('Failed');
+                data = { title: json.data.title, play: json.data.play, cover: json.data.cover };
+            } else {
+                const apiUrl = this.proxyUrl || 'https://api.cobalt.tools/';
+                const res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, videoQuality: "720" })
+                });
+                data = await res.json();
+                if (data.status === 'error') throw new Error(data.text || 'Failed');
+                data = { title: data.picker?.[0]?.name || 'Video', play: data.url || data.picker?.[0]?.url, cover: '', platform };
+            }
 
-            if (data.code !== 0) throw new Error('Failed to fetch');
-
-            const video = data.data;
-            this.saveToHistory(video);
-
-            result.innerHTML = `
-                <div class="video-card">
-                    <img src="${video.cover}" width="100">
-                    <p>${video.title}</p>
-                    <a href="${video.play}" download>تحميل بدون علامة مائية</a>
-                </div>
-            `;
+            this.saveToHistory({ ...data, platform });
+            result.innerHTML = `<div class="video-card"><p>${data.title}</p><button onclick="window.open('${data.play}')">تحميل</button></div>`;
         } catch (e) {
-            result.innerHTML = 'خطأ في التحميل';
+            result.innerHTML = 'خطأ في التحميل أو الرابط غير مدعوم';
         } finally {
             loading.classList.add('hidden');
         }
-    },
-
-    loadSettings: function() {
-        this.proxyUrl = localStorage.getItem('proxyUrl') || '';
-        document.getElementById('proxy-url').value = this.proxyUrl;
     },
 
     saveToHistory: function(video) {
@@ -73,52 +78,43 @@ const app = {
         this.renderHistory();
     },
 
-    loadHistory: function() {
-        this.history = JSON.parse(localStorage.getItem('history') || '[]');
-        this.renderHistory();
-    },
-
     renderHistory: function() {
         const list = document.getElementById('history-list');
-        list.innerHTML = this.history.map(v => `
+        list.innerHTML = this.history.map((v, index) => `
             <div class="video-card">
-                <p>${v.title}</p>
-                <button onclick="window.open('${v.play}')">تحميل</button>
+                <div class="card-info">
+                    <span class="platform-badge">${v.platform}</span>
+                    <p>${v.title}</p>
+                </div>
+                <div class="card-actions">
+                    <button onclick="window.open('${v.play}')">تحميل</button>
+                    <button style="background: #333;" onclick="app.deleteHistoryItem(${index})">🗑️</button>
+                </div>
             </div>
         `).join('');
     },
 
-    clearHistory: function() {
-        localStorage.removeItem('history');
-        this.history = [];
+    deleteHistoryItem: function(index) {
+        this.history.splice(index, 1);
+        localStorage.setItem('history', JSON.stringify(this.history));
         this.renderHistory();
     },
 
-    exportHistory: function() {
-        const data = JSON.stringify(this.history);
-        const blob = new Blob([data], {type: 'application/json'});
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'tiksave_backup.json';
-        a.click();
-    },
-
-    importHistory: function(e) {
-        const file = e.target.files[0];
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            this.history = JSON.parse(e.target.result);
-            localStorage.setItem('history', JSON.stringify(this.history));
+    clearHistory: function() {
+        if (confirm('هل أنت متأكد من مسح الكل؟')) {
+            localStorage.removeItem('history');
+            this.history = [];
             this.renderHistory();
-        };
-        reader.readAsText(file);
+        }
     },
 
-    toggleLang: function() {
-        this.lang = this.lang === 'ar' ? 'en' : 'ar';
-        document.documentElement.lang = this.lang;
-        document.documentElement.dir = this.lang === 'ar' ? 'rtl' : 'ltr';
+    loadSettings: function() {
+        this.proxyUrl = localStorage.getItem('proxyUrl') || '';
+    },
+
+    loadHistory: function() {
+        this.history = JSON.parse(localStorage.getItem('history') || '[]');
+        this.renderHistory();
     }
 };
 

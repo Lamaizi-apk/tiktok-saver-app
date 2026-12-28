@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikSave</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <header>
+            <h1 id="title">TikSave</h1>
+        </header>
+
+        <main id="content">
+            <!-- Download Tab -->
+            <section id="download-tab" class="tab-content active">
+                <input type="text" id="tiktok-url" placeholder="الصق رابط تيك توك هنا">
+                <button id="extract-btn">تحميل</button>
+                <div id="loading" class="hidden">جاري التحميل...</div>
+                <div id="result"></div>
+            </section>
+
+            <!-- History Tab -->
+            <section id="history-tab" class="tab-content">
+                <h2 id="history-title">السجل</h2>
+                <div id="history-list"></div>
+            </section>
+
+            <!-- Settings Tab -->
+            <section id="settings-tab" class="tab-content">
+                <h2 id="settings-title">الإعدادات</h2>
+                <div>
+                    <button id="lang-toggle">English / العربية</button>
+                </div>
+                <input type="text" id="proxy-url" placeholder="رابط بروكسي (اختياري)">
+                <button id="clear-history">مسح السجل</button>
+                <button id="export-btn">تصدير النسخة الاحتياطية</button>
+                <button id="import-btn">استيراد النسخة الاحتياطية</button>
+                <input type="file" id="import-file" class="hidden">
+            </section>
+        </main>
+
+        <nav class="bottom-nav">
+            <button onclick="app.showTab('download-tab')">تحميل</button>
+            <button onclick="app.showTab('history-tab')">السجل</button>
+            <button onclick="app.showTab('settings-tab')">الإعدادات</button>
+        </nav>
+    </div>
+    <script src="js/app.js"></script>
+</body>
+</html>

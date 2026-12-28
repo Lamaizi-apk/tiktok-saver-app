@@ -1,0 +1,17 @@
+{
+  "name": "tiksave",
+  "version": "1.0.0",
+  "description": "TikSave - TikTok Video Downloader",
+  "main": "index.js",
+  "scripts": {
+    "build": "echo 'Nothing to build for web'",
+    "cap": "cap"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/android": "^7.0.0"
+  },
+  "author": "Lamaizi-apk",
+  "license": "MIT"
+}

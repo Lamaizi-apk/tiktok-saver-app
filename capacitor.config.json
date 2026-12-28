@@ -1,0 +1,6 @@
+{
+  "appId": "com.lamaizi.tiktoksaver",
+  "appName": "TikSave",
+  "webDir": "public",
+  "bundledWebRuntime": false
+}

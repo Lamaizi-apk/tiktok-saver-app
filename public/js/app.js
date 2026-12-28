@@ -9,13 +9,20 @@ const app = {
         this.bindEvents();
     },
 
-    showTab: function(tabId) {
+    showTab: function(tabId, btn) {
         document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
         document.getElementById(tabId).classList.add('active');
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
     },
 
     bindEvents: function() {
         document.getElementById('extract-btn').addEventListener('click', () => this.extractVideo());
+        document.getElementById('paste-btn').addEventListener('click', () => {
+            navigator.clipboard.readText().then(text => {
+                document.getElementById('tiktok-url').value = text;
+            });
+        });
         document.getElementById('lang-toggle').addEventListener('click', () => this.toggleLang());
         document.getElementById('clear-history').addEventListener('click', () => this.clearHistory());
         document.getElementById('export-btn').addEventListener('click', () => this.exportHistory());

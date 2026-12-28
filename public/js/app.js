@@ -66,7 +66,12 @@ const app = {
             this.saveToHistory({ ...data, platform });
             result.innerHTML = `<div class="video-card"><p>${data.title}</p><button onclick="window.open('${data.play}')">تحميل</button></div>`;
         } catch (e) {
-            result.innerHTML = 'خطأ في التحميل أو الرابط غير مدعوم';
+            result.innerHTML = `
+                <div class="video-card">
+                    <p>خطأ: ${e.message || 'فشل التحميل'}</p>
+                    <button onclick="window.open('https://cobalt.tools/')">تحميل عبر المتصفح</button>
+                </div>
+            `;
         } finally {
             loading.classList.add('hidden');
         }
